@@ -1,0 +1,30 @@
+{
+  "_about": "Different names for the same vendor or product. Keys and values are written in normalized form (lower case, punctuation replaced by spaces).",
+  "vendors": {
+    "broadcom": "vmware",
+    "barracuda networks": "barracuda",
+    "palo alto": "palo alto networks",
+    "pulse secure": "ivanti"
+  },
+  "products": {
+    "microsoft exchange server": "exchange server",
+    "exchange": "exchange server",
+    "microsoft windows": "windows",
+    "vmware vcenter server": "vcenter server",
+    "vmware vcenter": "vcenter server",
+    "email security gateway esg": "email security gateway",
+    "esg": "email security gateway",
+    "apache tomcat": "tomcat",
+    "f5 big ip": "big ip",
+    "big ip apm": "big ip",
+    "oracle database": "database server",
+    "oracle database server": "database server",
+    "ibm financial transaction manager": "financial transaction manager",
+    "financial transaction manager ftm": "financial transaction manager",
+    "netscaler adc": "netscaler",
+    "netscaler gateway": "netscaler",
+    "ivanti connect secure": "connect secure",
+    "confluence data center": "confluence",
+    "confluence server": "confluence"
+  }
+}

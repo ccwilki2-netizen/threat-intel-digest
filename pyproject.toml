@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inteldigest"
+version = "0.1.0"
+description = "Threat Intel Digest Agent: turn new public security advisories into a short, checked digest for one client."
+requires-python = ">=3.12"
+dependencies = [
+    "requests",
+    "defusedxml",
+    "pydantic>=2",
+    "anthropic>=2.22",
+    "langgraph>=1.3",
+    "langgraph-checkpoint-sqlite>=3.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

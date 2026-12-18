@@ -1,0 +1,15 @@
+{
+ "catalogVersion": "2099.01.10",
+ "vulnerabilities": [
+  {"cveID": "CVE-2099-0001", "vendorProject": "Acme", "product": "Widget Server",
+   "vulnerabilityName": "Acme Widget Server Authentication Bypass Vulnerability", "dateAdded": "2099-01-05",
+   "shortDescription": "Acme Widget Server contains an authentication bypass vulnerability that allows a remote attacker to take over the server.",
+   "requiredAction": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+   "dueDate": "2099-01-26", "knownRansomwareCampaignUse": "Unknown",
+   "notes": "https://example.com/acme-advisory ; https://nvd.nist.gov/vuln/detail/CVE-2099-0001", "cwes": ["CWE-287"]},
+  {"cveID": "CVE-2099-0009", "vendorProject": "Acme", "product": "Old Thing",
+   "vulnerabilityName": "Acme Old Thing Vulnerability", "dateAdded": "2098-11-01",
+   "shortDescription": "Outside the window.", "requiredAction": "Patch.", "dueDate": "2098-11-22",
+   "knownRansomwareCampaignUse": "Unknown", "notes": "", "cwes": []}
+ ]
+}

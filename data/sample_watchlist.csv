@@ -1,0 +1,21 @@
+vendor,product,owner_team,criticality
+Microsoft,Exchange Server,Messaging,5
+Microsoft,Windows,Endpoint Engineering,4
+Microsoft,.NET Framework,Application Development,3
+Microsoft,Purview,Compliance,3
+VMware,vCenter Server,Infrastructure,5
+Fortinet,FortiWeb,Network Engineering,4
+F5,BIG-IP,Network Engineering,5
+Palo Alto Networks,PAN-OS,Network Engineering,5
+Barracuda,Email Security Gateway,Messaging,4
+Apache,Tomcat,Digital Banking,4
+Grafana,Grafana,Infrastructure,2
+JetBrains,TeamCity,Application Development,3
+Ping Identity,PingIDM,Identity,5
+IBM,Financial Transaction Manager,Payments,5
+Oracle,Database Server,Data Platform,5
+Citrix,NetScaler ADC,Network Engineering,5
+Ivanti,Connect Secure,Network Engineering,5
+Atlassian,Confluence,IT Operations,2
+Zoom,Zoom Workplace,Endpoint Engineering,2
+Veeam,Backup & Replication,Infrastructure,5

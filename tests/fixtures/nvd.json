@@ -1,0 +1,11 @@
+{"resultsPerPage": 3, "startIndex": 0, "totalResults": 3, "vulnerabilities": [
+ {"cve": {"id": "CVE-2099-0001", "published": "2099-01-04T10:00:00.000",
+  "descriptions": [{"lang": "en", "value": "Authentication bypass in Acme Widget Server before 4.2 allows remote attackers to gain administrator access."}, {"lang": "es", "value": "Omitir."}],
+  "metrics": {"cvssMetricV31": [{"type": "Secondary", "cvssData": {"baseScore": 9.1}}, {"type": "Primary", "cvssData": {"baseScore": 9.8}}]}}},
+ {"cve": {"id": "CVE-2099-0002", "published": "2099-01-06T08:30:00.000",
+  "descriptions": [{"lang": "en", "value": "A command injection in Globex Router OS 7.1 lets an unauthenticated attacker run commands."}],
+  "metrics": {"cvssMetricV31": [{"type": "Primary", "cvssData": {"baseScore": 9.3}}]}}},
+ {"cve": {"id": "CVE-2099-0004", "published": "2099-01-07T08:30:00.000",
+  "descriptions": [{"lang": "en", "value": "A buffer overflow in Hooli Phone Firmware 2.0 allows code execution."}],
+  "metrics": {"cvssMetricV40": [{"type": "Secondary", "cvssData": {"baseScore": 9.0}}]}}}
+]}

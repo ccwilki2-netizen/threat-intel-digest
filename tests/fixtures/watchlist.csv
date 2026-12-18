@@ -1,0 +1,4 @@
+vendor,product,owner_team,criticality
+Acme,Widget Server,Platform Team,5
+Globex,Router OS,Network Team,3
+Umbrella,Mail Gateway,Messaging Team,4

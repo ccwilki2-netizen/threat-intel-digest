@@ -1,0 +1,10 @@
+.venv/
+cache/
+out/
+eval_out/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.env
+*key*

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>CISA advisories</title>
+<item><title>Initech Releases Payroll Update</title>
+<link>https://www.cisa.gov/news-events/alerts/2099/01/08/initech-payroll</link>
+<guid>advisory-0003</guid>
+<pubDate>Thu, 08 Jan 2099 12:00:00 -0500</pubDate>
+<description>&lt;p&gt;Initech Payroll has a flaw, CVE-2099-0003, that is &lt;b&gt;exploited in the wild&lt;/b&gt;.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;p&gt;Users should update &amp;amp; restart.&lt;/p&gt;</description></item>
+<item><title>Old advisory</title><link>https://www.cisa.gov/old</link><guid>old</guid>
+<pubDate>Mon, 01 Dec 2098 12:00:00 -0500</pubDate><description>Outside the window.</description></item>
+</channel></rss>
