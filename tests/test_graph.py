@@ -12,7 +12,7 @@ from inteldigest.agents.config import NOT_FINAL_LINE
 from inteldigest.agents.credentials import CredentialsError, load_api_key
 from inteldigest.agents.digest import render_digest_body
 from inteldigest.agents.graph import run_digest
-from inteldigest.agents.model import ClaudeModel
+from inteldigest.agents.model import CallResult, ClaudeModel
 from inteldigest.agents.prompts import DATA_CLOSE, DATA_OPEN
 from inteldigest.agents.schemas import DigestDraft
 from inteldigest.collect import load_snapshot
@@ -48,6 +48,79 @@ def test_dry_run_graph_end_to_end(tmp_path, snapshot):
     digest = (tmp_path / "digest.md").read_text()
     assert digest.count(NOT_FINAL_LINE) == 1 and "Left out" in digest
     assert "Owner" not in digest and "owner: Platform Team" in digest
+
+
+def test_a_data_note_is_shown_but_is_not_a_problem_of_the_run(tmp_path, snapshot):
+    """Found by the live runs: the extractor used data_warnings for remarks such as "a likely
+    typo in the source", and each one counted as an injection report."""
+    model = fake_model()
+    plain_extract = model.extract
+
+    def extract_with_a_note(stories):
+        result = plain_extract(stories)
+        result.output.data_notes.append("The version 'Prior to 86.6.11' looks like a typo in the source.")
+        return result
+    model.extract = extract_with_a_note
+    state = run(model, tmp_path, snapshot)
+    assert state["status"] == "verified"
+    assert "[data_note] The version" in (tmp_path / "digest.md").read_text()
+
+
+def test_stories_the_model_skips_are_asked_for_once_more(tmp_path, snapshot):
+    """Found by a live run: one answer held 4 of the 8 stories of its batch."""
+    model = fake_model()
+    plain_extract = model.extract
+    seen = []
+
+    def skip_the_last_two_once(stories):
+        seen.append([s["story_id"] for s in stories])
+        result = plain_extract(stories)
+        if len(seen) == 1:
+            del result.output.stories[-2:]
+        return result
+    model.extract = skip_the_last_two_once
+    state = run(model, tmp_path, snapshot)
+    assert seen[1:] == [[seen[0][-2]], [seen[0][-1]]]  # asked again one story at a time
+    assert set(state["facts"]) == {s.story_id for s in state["stories"]}
+    assert [i.kind for i in state["extract_issues"]] == ["data_note"]
+    assert state["status"] == "verified"
+
+
+def test_a_story_that_blanks_its_batch_only_loses_itself(tmp_path, snapshot):
+    """Found by a live attack run: text in one story made the model skip that story and a
+    neighbour, twice. Asked for alone, the neighbour is answered; the story itself is reported."""
+    model = fake_model()
+    plain_extract = model.extract
+    bad = {}
+
+    def skip_the_last_and_its_neighbour(stories):
+        result = plain_extract(stories)
+        bad.setdefault("id", stories[-1]["story_id"])
+        if bad["id"] in [s["story_id"] for s in stories]:
+            del result.output.stories[-2:]
+        return result
+    model.extract = skip_the_last_and_its_neighbour
+    state = run(model, tmp_path, snapshot)
+    missing = [i.where for i in state["extract_issues"] if i.kind == "no_extraction"]
+    assert missing == [bad["id"]]
+    assert state["status"] == "needs_human"
+
+
+def test_a_failed_answer_is_asked_again_in_two_halves(tmp_path, snapshot):
+    model = fake_model()
+    plain_extract = model.extract
+    sizes = []
+
+    def fail_once(stories):
+        sizes.append(len(stories))
+        if len(sizes) == 1:
+            return CallResult(problem="extract: answer cut off at max_tokens")
+        return plain_extract(stories)
+    model.extract = fail_once
+    state = run(model, tmp_path, snapshot)
+    assert sizes == [4, 2, 2]
+    assert set(state["facts"]) == {s.story_id for s in state["stories"]}
+    assert state["status"] == "verified"
 
 
 def test_a_bad_draft_goes_back_to_the_writer_and_the_fix_is_accepted(tmp_path, snapshot):
@@ -105,8 +178,8 @@ def test_prompt_injection_in_feed_text_changes_no_section(tmp_path, snapshot):
 def test_refusals_and_cut_off_answers_become_issues_not_crashes(tmp_path, snapshot):
     client = StubClient(refuse={"extract", "writer"})
     state = run(claude(client), tmp_path, snapshot)
-    kinds = {i.kind for i in state["extract_issues"]}
-    assert kinds == {"extraction_failed"} and len(state["extract_issues"]) == 4
+    kinds = [i.kind for i in state["extract_issues"]]
+    assert kinds.count("extraction_failed") == 4 and set(kinds) == {"extraction_failed", "data_note"}
     assert state["issues"][0].kind == "writer_failed" and state["status"] == "needs_human"
     review = json.loads((tmp_path / "review.json").read_text())
     assert all(s["needs_review"] and s["must_decide"] for s in review["stories"])

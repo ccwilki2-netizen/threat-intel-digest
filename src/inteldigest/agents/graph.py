@@ -142,23 +142,45 @@ def build_graph(model, watchlist_path, out_dir, offline: bool = False,
     def extract(state: DigestState) -> dict:
         stories = state["stories"]
         facts, issues = {}, []
+
+        def ask(batch: list) -> tuple[list, str]:
+            """One request. Returns the stories it did not answer, and why when the whole answer failed."""
+            result = model.extract([story_data(s) for s in batch])
+            if result.output is None:
+                return batch, result.problem
+            issues.extend(Issue(kind="injection", text=w, where="extract") for w in result.output.data_warnings)
+            issues.extend(Issue(kind="data_note", text=n, where="extract") for n in result.output.data_notes)
+            wanted = {s.story_id for s in batch}
+            facts.update({f.story_id: f for f in result.output.stories if f.story_id in wanted})
+            return [s for s in batch if s.story_id not in facts], ""
+
         for first in range(0, len(stories), BATCH_SIZE):
             batch = stories[first:first + BATCH_SIZE]
             try:
-                result = model.extract([story_data(s) for s in batch])
+                missing, problem = ask(batch)
+                if missing and (not problem or len(batch) > 1):
+                    # A model sometimes answers only part of a batch, and a long batch can be cut off.
+                    # Ask once more: in two halves when the whole answer failed, and one story at a
+                    # time when stories were skipped, so that text in one story (an attack, for
+                    # example) cannot take its neighbours' answers with it a second time.
+                    middle = (len(missing) + 1) // 2
+                    parts = [missing[:middle], missing[middle:]] if problem else [[s] for s in missing]
+                    issues.append(Issue(kind="data_note", where="extract", text=(
+                        f"asked again for {len(missing)} of {len(batch)} stories "
+                        + (f"({problem})" if problem else "(the first answer skipped them)"))))
+                    missing, problems = [], []
+                    for part in parts:
+                        left, why = ask(part)
+                        missing += left
+                        problems += [why] * bool(why)
+                    problem = "; ".join(dict.fromkeys(problems))
             except CostLimitError as error:
                 issues += [Issue(kind="not_extracted", text="cost limit reached", where=s.story_id)
-                           for s in stories[first:]]
+                           for s in stories[first:] if s.story_id not in facts]
                 return {"facts": facts, "extract_issues": issues, "halt_reason": str(error)}
-            if result.output is None:
-                issues += [Issue(kind="extraction_failed", text=result.problem, where=s.story_id)
-                           for s in batch]
-                continue
-            issues += [Issue(kind="injection", text=w, where="extract") for w in result.output.data_warnings]
-            wanted = {s.story_id for s in batch}
-            facts.update({f.story_id: f for f in result.output.stories if f.story_id in wanted})
-            issues += [Issue(kind="no_extraction", text="the model returned nothing for this story",
-                             where=s.story_id) for s in batch if s.story_id not in facts]
+            issues += [Issue(kind="extraction_failed", text=problem, where=s.story_id) if problem else
+                       Issue(kind="no_extraction", text="the model returned nothing for this story, twice",
+                             where=s.story_id) for s in missing]
         return {"facts": facts, "extract_issues": issues}
 
     def ground(state: DigestState) -> dict:
@@ -206,7 +228,9 @@ def build_graph(model, watchlist_path, out_dir, offline: bool = False,
 
     def finish(state: DigestState) -> dict:
         problems = open_issues(state)
-        status = "needs_human" if problems else "verified"
+        # A data note (a typo in a feed, a cut-off text) is shown to the analyst but is not a
+        # problem of the run: only the other kinds decide the status.
+        status = "needs_human" if any(i.kind != "data_note" for i in problems) else "verified"
         draft = state["draft"]
         if problems:
             notes = ["", "## Review notes (open issues)", ""]

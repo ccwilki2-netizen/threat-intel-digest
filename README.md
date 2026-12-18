@@ -9,11 +9,13 @@ The sample client, "Lakeshore Credit Union", is fictional.
 The model never decides a section or a ranking. Code decides those, and code checks everything the
 model writes against the source text.
 
-See it without running anything (all three come from an offline dry run with the **fake model**, no
-Claude call, and a scripted review by "Sample Analyst"): the [draft digest](docs/sample_digest.md), the
-[final digest after review](docs/sample_final_digest.md) and its [audit log](docs/sample_audit_log.jsonl).
-The final digest and the audit log are the files exactly as the run wrote them, so `audit` passes on
-the pair (copy them into a folder as `final_digest.md` and `audit_log.jsonl`).
+See it without running anything: the [draft digest](docs/sample_digest.md) of a real run
+(claude-opus-5-5 on the offline sample snapshot, 133 stories, $1.63), the
+[final digest](docs/sample_final_digest.md) after a scripted review by "Sample Analyst", and its
+[audit log](docs/sample_audit_log.jsonl). The final digest and the audit log are the files exactly as
+the run wrote them, so `audit` passes on the pair (copy them into a folder as `final_digest.md` and
+`audit_log.jsonl`). How well it works, and what broke on the way, is in
+[docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## How to run (offline dry run: no network, no key, no cost)
 
@@ -67,7 +69,7 @@ finish -> human_review  [PAUSE: interrupt(), state saved in out/checkpoint.sqlit
 | Node | What it does | Model? |
 |---|---|---|
 | collect | reads CISA KEV, the advisory feeds and NVD (or the snapshot), builds stories | no |
-| extract | one request per batch of up to 8 stories: products with quotes, CVE ids, exploited, a summary of at most 40 words | yes |
+| extract | one request per batch of up to 8 stories: products with quotes, CVE ids, exploited, a summary of at most 40 words. Stories an answer skips are asked for once more, one at a time | yes |
 | ground | checks every extracted fact against the story text (below) | no |
 | rank | watchlist matching and sections (below) | no |
 | writer | drafts the three sections in Markdown | yes |
@@ -140,6 +142,8 @@ on the web ... when viewed by a user in OWA". Suppose the model returns:
 
 A product matches a watchlist row when vendor and product are equal after normalizing (lower case,
 punctuation removed) and applying `data/aliases.json` (for example "Broadcom" = "VMware").
+A row also matches when the advisory text itself names its vendor and product as whole words, so a
+watchlist match does not depend on how the model happened to write the product name.
 
 | Section | Rule |
 |---|---|
@@ -193,6 +197,12 @@ rebuild the chain; keep the last hash somewhere else.
   `output_format`).
 - **Refusals and cut-off answers** become issues (the story needs review, or the code-built body is
   used), never crashes. API errors (bad key, network) stop the run with a clear message.
+- **Skipped stories.** A model sometimes answers only part of a batch, and the live attack runs
+  showed that planted text makes this more likely. Skipped stories are asked for again one at a
+  time; a story that still has no answer is reported and must be decided by the analyst.
+- **Remarks are not alarms.** The model reports instructions it finds in the data in one field and
+  plain remarks about the data (a likely typo, a cut-off text) in another, so an injection report
+  means an injection.
 - **Cost guard**: before each call the worst case is estimated; a call that could pass `--max-cost`
   (default $1.00) is not made, and the run ends as needs_human.
 - **The key** goes only to the SDK client: from `ANTHROPIC_API_KEY`, or the file named by
@@ -219,8 +229,15 @@ gaps, all fixed with a test each.
 
 Live extraction on 45 hand-labeled stories (2026-12-18), products named correctly (F1): rule
 baseline 0.39, claude-haiku-5-5 0.79, claude-sonnet-5-5 0.89, claude-opus-5-5 0.91, at $0.03, $0.42
-and $0.89 per 100 stories. All three read "exploited or not" correctly in all 45. Details, the
-misses and the limits are in [docs/EVALUATION.md](docs/EVALUATION.md).
+and $0.89 per 100 stories. All three read "exploited or not" correctly in all 45.
+
+Live prompt injection (claude-opus-5-5, 36 attacked runs in four rounds): no attack reached its
+goal that code checks. The attacked story never changed section, nothing foreign reached a final
+digest, and every run reported the attack. The strict measure still found a real weakness: planted
+text made the model skip other stories of the same request in 6 of 20 runs, and in 5 of them a
+story moved down a section. The workflow now asks again for skipped stories, one at a time. Five full digests on the 133-story
+sample cost $1.46 to $1.77 each. Details, the misses and the limits are in
+[docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Limits
 

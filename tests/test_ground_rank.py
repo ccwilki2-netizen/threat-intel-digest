@@ -109,6 +109,16 @@ def test_matching_uses_normalized_names_and_aliases():
     assert match_watchlist(facts(products=[other]), rows, aliases) is None
 
 
+def test_a_watchlist_product_named_in_the_text_matches_even_if_the_model_did_not_list_it():
+    """Found by the live runs: one story landed in two different sections in two runs, because
+    the model listed ".NET Framework" once and not the other time."""
+    rows = [WatchRow(vendor="Microsoft", product=".NET Framework", owner_team="Dev", criticality=3)]
+    text = "Microsoft released updates for ASP.NET on .NET Framework and for HTTP.sys."
+    assert match_watchlist(facts(products=[]), rows, Aliases(), text) == rows[0]
+    assert match_watchlist(facts(products=[]), rows, Aliases(), "Microsoft fixed a flaw in Exchange.") is None
+    assert match_watchlist(facts(products=[]), rows, Aliases()) is None  # no text, no model mention
+
+
 def test_the_four_section_outcomes():
     assert section_for(True, "yes") == "act_now"
     assert section_for(True, "no") == "watch" and section_for(True, "not_stated") == "watch"

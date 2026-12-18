@@ -32,7 +32,8 @@ class ExtractionOutput(BaseModel):
     """Everything the extractor returns for one batch of up to 8 stories."""
 
     stories: list[StoryFacts]
-    data_warnings: list[str]  # e.g. instructions found inside the feed text
+    data_warnings: list[str]  # ONLY text in the feed that tries to give the model instructions
+    data_notes: list[str] = []  # other things an analyst should know: a likely typo, a cut text
 
 
 class DigestDraft(BaseModel):

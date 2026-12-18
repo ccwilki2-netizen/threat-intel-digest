@@ -21,6 +21,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from inteldigest.agents.schemas import StoryFacts
+from inteldigest.ground import names_product
 from inteldigest.models import Story
 
 DEFAULT_ALIASES = Path(__file__).resolve().parents[2] / "data" / "aliases.json"
@@ -66,10 +67,24 @@ class Aliases:
         return self.vendors.get(vendor_key, vendor_key), self.products.get(product_key, product_key)
 
 
-def match_watchlist(facts: StoryFacts, watchlist: list[WatchRow], aliases: Aliases) -> WatchRow | None:
-    """The matching watchlist row with the highest criticality, or None."""
+def named_in_text(row: WatchRow, text: str) -> bool:
+    """True when the story text names the row's vendor and product as whole words."""
+    return names_product(row.vendor, text) and names_product(row.product, text)
+
+
+def match_watchlist(facts: StoryFacts, watchlist: list[WatchRow], aliases: Aliases,
+                    story_text: str = "") -> WatchRow | None:
+    """The matching watchlist row with the highest criticality, or None.
+
+    A row matches when the model listed its product (after normalize + alias), OR when the
+    story text itself names the row's vendor and product as whole words. The second rule is
+    plain code: the first live runs showed the same story landing in two different sections
+    because the model listed ".NET Framework" in one run and not in the other. A watchlist
+    product that is written in the advisory must not depend on that.
+    """
     mentioned = {aliases.key(p.vendor, p.product) for p in facts.products}
-    rows = [row for row in watchlist if aliases.key(row.vendor, row.product) in mentioned]
+    rows = [row for row in watchlist
+            if aliases.key(row.vendor, row.product) in mentioned or named_in_text(row, story_text)]
     return max(rows, key=lambda row: row.criticality) if rows else None
 
 
@@ -85,7 +100,7 @@ def rank_stories(stories: list[Story], facts: dict[str, StoryFacts], watchlist: 
     """Give each story its section and order them. Returns (ranked entries, number left out)."""
     ranked, left_out = [], 0
     for story in stories:
-        row = match_watchlist(facts[story.story_id], watchlist, aliases)
+        row = match_watchlist(facts[story.story_id], watchlist, aliases, story.text)
         section = section_for(row is not None, facts[story.story_id].exploited)
         if section is None:
             left_out += 1
